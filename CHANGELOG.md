@@ -7,7 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-04-04
+## [0.1.1] - 2026-12-08
+
+No API or behaviour changes.
+
+### Fixed
+- README: the Go version now matches `go.mod` (1.21), the `GroupBy`
+  output comment matches what `fmt` prints, examples use `ID` and no
+  longer shadow the `errors` package, and every code block compiles.
+- README: removed the claim about variadic calls (there are none), the
+  "method-level type parameters" argument, the hard-coded coverage
+  figure and the broken `PRINCIPLES.md` link; regenerated the
+  benchmark table.
+- Package doc no longer says every operation allocates.
+- Changelog: 0.1.0 is dated by its tag (2026-12-08), not 2026-04-04.
+
+### Changed
+- CI: the shared bold-minds workflow (lint, tests on Linux, macOS and
+  Windows at the `go.mod` version and latest stable, race detector,
+  benchmark smoke run, coverage floor, coverage badge, govulncheck) and
+  CodeQL, with every action pinned to a commit SHA. Shared
+  `.golangci.yml` and Dependabot config.
+- The find-by-ID integration test is now `TestIntegration_FindByID`.
+- `scripts/validate.sh`, `CONTRIBUTING.md` and `SECURITY.md` synced
+  with the template.
+
+### Removed
+- Editor and template leftovers (`.windsurf/`, `.vscode/`) and the
+  admin-only repository setup script and checklist.
+
+## [0.1.0] - 2026-12-08
 
 Initial release.
 

@@ -559,9 +559,8 @@ func TestPredicateCapturesState(t *testing.T) {
 // Integration — realistic patterns
 // =============================================================================
 
-func TestIntegration_TraverzerStyleFind(t *testing.T) {
-	// Mirrors the real 7-line "find by ID" loop from traverzer-admin's
-	// customer.go that motivated each.Find's existence.
+func TestIntegration_FindByID(t *testing.T) {
+	// Replaces the usual multi-line "find by ID" loop with one call.
 	type Env struct {
 		ID   string
 		Name string

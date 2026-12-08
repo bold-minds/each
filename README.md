@@ -1,7 +1,7 @@
 # each
 
 [![tests](https://github.com/bold-minds/each/actions/workflows/test.yaml/badge.svg?branch=main)](https://github.com/bold-minds/each/actions/workflows/test.yaml)
-[![Coverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/bold-admin/153d0e42f7568f99e7334add3cfdfe0e/raw/coverage.json)](https://github.com/bold-minds/each/actions/workflows/test.yaml)
+[![Coverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/clairevnext/94bb5c1d22ce09691900a1cc2b362ab4/raw/coverage.json)](https://github.com/bold-minds/each/actions/workflows/test.yaml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/bold-minds/each.svg)](https://pkg.go.dev/github.com/bold-minds/each)
 [![License: MIT](https://img.shields.io/github/license/bold-minds/each)](LICENSE)
 

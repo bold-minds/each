@@ -1,294 +1,197 @@
 # each
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/bold-minds/each.svg)](https://pkg.go.dev/github.com/bold-minds/each)
-[![Build](https://img.shields.io/github/actions/workflow/status/bold-minds/each/test.yaml?branch=main&label=tests)](https://github.com/bold-minds/each/actions/workflows/test.yaml)
-[![Go Version](https://img.shields.io/github/go-mod/go-version/bold-minds/each)](go.mod)
+[![tests](https://github.com/bold-minds/each/actions/workflows/test.yaml/badge.svg?branch=main)](https://github.com/bold-minds/each/actions/workflows/test.yaml)
 [![Coverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/bold-admin/153d0e42f7568f99e7334add3cfdfe0e/raw/coverage.json)](https://github.com/bold-minds/each/actions/workflows/test.yaml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/bold-minds/each.svg)](https://pkg.go.dev/github.com/bold-minds/each)
+[![License: MIT](https://img.shields.io/github/license/bold-minds/each)](LICENSE)
 
-**Find, filter, group — slice operations Go stdlib skipped.**
+Find, filter, group: the predicate and key-function slice operations Go's standard library skipped.
 
-Go's `slices` package (1.21+) covers sorting, searching, and mutation, but it deliberately omits the predicate-and-key-function operations that show up constantly in real code: find by field, group by category, partition active vs inactive, count matching elements. `each` fills exactly those gaps with seven one-line operations.
+## Why
+
+Go's `slices` package covers sorting, searching and in-place edits, but not "find the element by field", "group by category", "split active from inactive" or "count the matches". `each` adds those seven operations, as generic functions with no dependencies.
+
+Finding an element by ID usually takes a loop:
 
 ```go
-// Before — typical Go pattern: find element by ID
-index := -1
+var env Env
 found := false
-for i, env := range envs {
-    if env.Id == envID {
-        index = i
-        found = true
-        break
-    }
+for _, e := range envs {
+	if e.ID == envID {
+		env = e
+		found = true
+		break
+	}
 }
 if !found {
-    return fmt.Errorf("env not found")
-}
-env := envs[index]
-
-// After
-env, ok := each.Find(envs, func(e *Env) bool { return e.Id == envID })
-if !ok {
-    return fmt.Errorf("env not found")
+	return fmt.Errorf("env %s not found", envID)
 }
 ```
 
-## ✨ Why each?
+With `each` it is one call:
 
-- 🔍 **`Find` returns the value**, not just an index. `slices.IndexFunc` gives you an `int` and then you bounds-check and slice yourself. `each.Find` gives you `(T, bool)` in one call.
-- 🗂️ **`GroupBy` and `KeyBy`** — the reshape operations stdlib lacks entirely
-- ✂️ **Non-mutating `Filter`** — `slices.DeleteFunc` is in-place and inverse; `each.Filter` returns a new slice of elements matching your predicate
-- 🪓 **`Partition`** splits a slice by predicate in one call — no two-pass filter dance
-- 🔢 **`Count` and `Every`** for predicate-based queries stdlib doesn't cover
-- 🚫 **No `Map`, no `Reduce`** — deliberate non-goal; Go's for-range loop is usually clearer for transformations
-- 🪶 **Seven functions, one file, zero dependencies** — only what stdlib genuinely skipped
+```go
+env, ok := each.Find(envs, func(e Env) bool { return e.ID == envID })
+if !ok {
+	return fmt.Errorf("env %s not found", envID)
+}
+```
 
-## 📦 Installation
+## Install
 
 ```bash
 go get github.com/bold-minds/each
 ```
 
-Requires Go 1.21 or later.
+Requires Go 1.21 or later (see `go.mod`).
 
-## 🚀 Quick Start
+## Quick start
 
 ```go
 package main
 
 import (
-    "fmt"
+	"fmt"
 
-    "github.com/bold-minds/each"
+	"github.com/bold-minds/each"
 )
 
 type User struct {
-    ID     int
-    Name   string
-    Role   string
-    Active bool
+	ID     int
+	Name   string
+	Role   string
+	Active bool
 }
+
+func (u User) String() string { return u.Name }
 
 func main() {
-    users := []User{
-        {ID: 1, Name: "alice", Role: "admin", Active: true},
-        {ID: 2, Name: "bob",   Role: "editor", Active: true},
-        {ID: 3, Name: "carol", Role: "admin", Active: false},
-        {ID: 4, Name: "dave",  Role: "editor", Active: true},
-    }
+	users := []User{
+		{ID: 1, Name: "alice", Role: "admin", Active: true},
+		{ID: 2, Name: "bob", Role: "editor", Active: true},
+		{ID: 3, Name: "carol", Role: "admin", Active: false},
+		{ID: 4, Name: "dave", Role: "editor", Active: true},
+	}
 
-    // Find by predicate — always check the ok return
-    alice, ok := each.Find(users, func(u User) bool { return u.Name == "alice" })
-    if !ok {
-        panic("alice missing")
-    }
-    fmt.Println(alice.Role) // "admin"
+	alice, ok := each.Find(users, func(u User) bool { return u.Name == "alice" })
+	fmt.Println(alice.Role, ok)
 
-    // Filter to a new slice (non-mutating)
-    active := each.Filter(users, func(u User) bool { return u.Active })
-    fmt.Println(len(active)) // 3
+	active := each.Filter(users, func(u User) bool { return u.Active })
+	fmt.Println(active)
 
-    // Group by role
-    byRole := each.GroupBy(users, func(u User) string { return u.Role })
-    fmt.Println(len(byRole["admin"])) // 2
+	byRole := each.GroupBy(users, func(u User) string { return u.Role })
+	fmt.Println(byRole)
 
-    // Index by ID
-    byID := each.KeyBy(users, func(u User) int { return u.ID })
-    fmt.Println(byID[3].Name) // "carol"
+	byID := each.KeyBy(users, func(u User) int { return u.ID })
+	fmt.Println(byID[3])
 
-    // Partition into active and inactive
-    on, off := each.Partition(users, func(u User) bool { return u.Active })
-    fmt.Println(len(on), len(off)) // 3 1
+	on, off := each.Partition(users, func(u User) bool { return u.Active })
+	fmt.Println(on, off)
 
-    // Count matches
-    admins := each.Count(users, func(u User) bool { return u.Role == "admin" })
-    fmt.Println(admins) // 2
-
-    // All must match
-    allNamed := each.Every(users, func(u User) bool { return u.Name != "" })
-    fmt.Println(allNamed) // true
+	fmt.Println(each.Count(users, func(u User) bool { return u.Role == "admin" }))
+	fmt.Println(each.Every(users, func(u User) bool { return u.Name != "" }))
 }
 ```
 
-## 🔧 Core Features
+Output:
 
-### `Find` — first matching element
-
-Returns the first element where `pred` returns true, along with a `bool` indicating whether any match was found. Unlike `slices.IndexFunc`, you get the value directly — no manual bounds check + slice access.
-
-```go
-env, ok := each.Find(envs, func(e *Env) bool { return e.Id == envID })
-if !ok {
-    return ErrNotFound
-}
-// use env directly
+```text
+admin true
+[alice bob dave]
+map[admin:[alice carol] editor:[bob dave]]
+carol
+[alice bob dave] [carol]
+2
+true
 ```
 
-### `Filter` — new slice of matching elements
+## API
 
-Returns a new slice containing elements for which `pred` returns true. Non-mutating — the input slice is never modified.
+All seven functions take a slice and a function, never modify the slice, and accept a nil or empty slice (the function argument is then never called).
+
+### `func Find[T any](s []T, pred func(T) bool) (T, bool)`
+
+The first element for which `pred` is true, and `true`; `(zero, false)` if none matches. Unlike `slices.IndexFunc`, it returns the value, not an index. The element is returned by value; use a `[]*T` to avoid copying large structs.
+
+### `func Filter[T any](s []T, pred func(T) bool) []T`
+
+A new slice of the elements for which `pred` is true, in input order. Never nil: no matches gives an empty slice. The result is allocated with capacity `len(s)`; pass it through `slices.Clip` if a very selective filter leaves too much spare capacity.
 
 ```go
-active := each.Filter(users, func(u User) bool { return u.Active })
-errors := each.Filter(logs, func(l LogLine) bool { return l.Level == "error" })
-recent := each.Filter(events, func(e Event) bool { return e.Time.After(cutoff) })
+errLines := each.Filter(logs, func(l LogLine) bool { return l.Level == "error" })
 ```
 
-Returns an empty (non-nil) slice if nothing matches. Safe to range over without a nil check.
+### `func GroupBy[T any, K comparable](s []T, keyFn func(T) K) map[K][]T`
 
-### `GroupBy` — slice to `map[K][]T`
-
-Groups elements by the key returned by `keyFn`. Every element appears in exactly one group. Elements within a group preserve their relative order from the input.
+Groups elements by `keyFn`. Each element lands in exactly one group, and each group keeps input order.
 
 ```go
 byRole := each.GroupBy(users, func(u User) string { return u.Role })
-// map["admin"][User, User], "editor"[User, User]]
-
-byDate := each.GroupBy(events, func(e Event) string { return e.Date.Format("2006-01-02") })
+fmt.Println(byRole) // map[admin:[alice carol] editor:[bob dave]]
 ```
 
-Common for aggregation, reporting, and histogram-style analysis.
+### `func KeyBy[T any, K comparable](s []T, keyFn func(T) K) map[K]T`
 
-### `KeyBy` — slice to `map[K]T`
+Indexes elements by `keyFn` for direct lookup. If two elements produce the same key, **the later one wins**; use `GroupBy` to keep all of them.
 
-Indexes elements by the key returned by `keyFn`. Each key maps to exactly one element — **if two elements produce the same key, the later one wins.** Use `GroupBy` if you need all elements per key.
+### `func Partition[T any](s []T, pred func(T) bool) (matched, unmatched []T)`
+
+Splits `s` in one pass, calling `pred` once per element. Both results are non-nil and keep input order. Each half is allocated with capacity `len(s)`, so for a very skewed split of a large slice, two `Filter` calls or a loop use less memory.
+
+### `func Count[T any](s []T, pred func(T) bool) int`
+
+The number of elements for which `pred` is true.
 
 ```go
-byID := each.KeyBy(users, func(u User) int { return u.ID })
-alice := byID[1] // direct lookup
+errCount := each.Count(logs, func(l LogLine) bool { return l.Level == "error" })
 ```
 
-The common pattern for "I have a slice but I want O(1) lookup by field."
+### `func Every[T any](s []T, pred func(T) bool) bool`
 
-### `Partition` — split by predicate into two slices
+`true` if `pred` is true for every element, and for an empty slice. Stops at the first `false`. For "does any element match", use `slices.ContainsFunc`.
 
-Splits `s` into two slices: one containing elements matching `pred`, one containing elements that don't. Iterates `s` exactly once and calls `pred` once per element, which is cheaper in CPU than two `Filter` calls with opposite predicates. It does pre-allocate `len(s)` capacity for each half (so the total reserved capacity is `2×len(s)`); for strongly skewed splits on very large inputs, two `Filter` calls or a manual loop may use less peak memory.
+## Behaviour
 
-```go
-active, inactive := each.Partition(users, func(u User) bool { return u.Active })
-valid, invalid  := each.Partition(records, isValid)
+- **Never panics on valid input.** Nil and empty slices are handled; see Nil-safe below.
+- **Nil-safe.** For a nil or empty slice: `Filter` and `Partition` return empty non-nil slices, `GroupBy` and `KeyBy` return empty non-nil maps, `Find` returns `(zero, false)`, `Count` returns `0`, `Every` returns `true`.
+- **Panics you can cause:** a nil `pred` or `keyFn` panics on the first element, as in `slices.IndexFunc`. A `keyFn` that returns a non-comparable dynamic value (a slice inside an `any`) panics in the map insert; `each` does not recover it.
+- **Concurrency:** safe to call concurrently on the same slice as long as nothing modifies it during the call. No package-level state.
+- **No reflection, no dependencies.**
+
+## Non-goals
+
+`each` has no `Map`, `Reduce`, `Fold`, `FlatMap` or `Zip`.
+
+- **`Map`**: a transform reads more clearly as a short `for` loop at the call site.
+- **`Reduce` / `Fold`**: you name an accumulator type, a reducer and an initial value; a loop with a named variable is easier to read.
+- **`FindIndex`** is [`slices.IndexFunc`](https://pkg.go.dev/slices#IndexFunc) and **`Any`** is [`slices.ContainsFunc`](https://pkg.go.dev/slices#ContainsFunc).
+- **Set operations** (union, intersect, unique) are in [`bold-minds/list`](https://github.com/bold-minds/list).
+- **Iterators:** `each` works on `[]T`, not `iter.Seq`.
+
+### Benchmarks
+
+`go test -bench . -benchmem -run '^$' -count 1` on 1,000-element slices, Go 1.26.0, linux/amd64, Intel Core Ultra 9 275HX:
+
+```text
+BenchmarkFind_Hit-24           	 1306338	       887.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkFind_Miss-24          	  755779	      1616 ns/op	       0 B/op	       0 allocs/op
+BenchmarkFilter_Half-24        	  104048	     11041 ns/op	   49152 B/op	       1 allocs/op
+BenchmarkGroupBy-24            	   32727	     36799 ns/op	  154273 B/op	      20 allocs/op
+BenchmarkKeyBy-24              	   45276	     27405 ns/op	  131152 B/op	       5 allocs/op
+BenchmarkPartition-24          	   77842	     15637 ns/op	   98304 B/op	       2 allocs/op
+BenchmarkCount-24              	  753012	      1447 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvery_AllTrue-24      	  771426	      1396 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvery_EarlyFail-24    	835767801	         1.410 ns/op	       0 B/op	       0 allocs/op
 ```
 
-Each returned slice is non-nil, even if empty.
+`Find`, `Count` and `Every` do not allocate. `Filter` allocates one slice, `Partition` two, and `GroupBy` and `KeyBy` allocate as their maps grow. `Every_EarlyFail` fails on the first element, which shows the short-circuit.
 
-### `Count` — how many match
+## Related bold-minds packages
 
-Returns the number of elements for which `pred` returns true. Stdlib has no direct equivalent.
+- [`list`](https://github.com/bold-minds/list): set operations on slices (Unique, Union, Intersect, Minus, Without).
+- [`dig`](https://github.com/bold-minds/dig): nested data navigation; dig out a slice, then filter or group it with `each`.
+- [`cond`](https://github.com/bold-minds/cond): a typed ternary and a blank-value check.
 
-```go
-errors  := each.Count(logs, func(l LogLine) bool { return l.Level == "error" })
-admins  := each.Count(users, func(u User) bool { return u.Role == "admin" })
-overdue := each.Count(tasks, func(t Task) bool { return t.Due.Before(now) })
-```
-
-### `Every` — all must match
-
-Returns `true` if `pred` returns true for every element, or if the slice is empty. Short-circuits on the first false.
-
-```go
-allValid := each.Every(records, isValid)
-allPaid  := each.Every(invoices, func(i Invoice) bool { return i.PaidAt != nil })
-
-// Empty slice is vacuously true — common convention
-each.Every([]int{}, func(int) bool { return false }) // true
-```
-
-For the "any element matches" case, use [`slices.ContainsFunc`](https://pkg.go.dev/slices#ContainsFunc) from stdlib — `each` doesn't duplicate it.
-
-## 🚫 What's deliberately NOT here
-
-`each` does **not** include `Map`, `Reduce`, `Fold`, `FlatMap`, `Zip`, or other functional-programming primitives. This is a deliberate scope decision.
-
-- **`Map`** (transform each element to a different type) is cleaner as a `for`-loop in Go. The stdlib has no `slices.Map` for the same reason: Go's generics don't support method-level type parameters, and the two-line loop is clearer at call sites than a generic helper.
-- **`Reduce` / `Fold`** requires you to name an accumulator type, a reducer function, and an initial value — three things to get right. A loop with a named variable is easier to read.
-- **`FindIndex`** duplicates [`slices.IndexFunc`](https://pkg.go.dev/slices#IndexFunc). Use stdlib.
-- **`Any`** duplicates [`slices.ContainsFunc`](https://pkg.go.dev/slices#ContainsFunc). Use stdlib.
-
-If you want these, [`samber/lo`](https://github.com/samber/lo) has all of them. `each` is scoped to the seven operations that are hit constantly in real code, are not well-served by stdlib, and read better as one call than as a loop.
-
-## 🛡️ Safety guarantees
-
-- **Never panics on valid input.** Nil slices, empty slices, and empty variadic calls all return non-nil empty slices or maps.
-- **Immutable.** `each` never modifies input slices. `Filter`, `Partition`, `GroupBy`, and `KeyBy` allocate new slices or maps.
-- **Nil-safe.** All functions accept `nil` slices and return sensible defaults: empty slices for `Filter`/`Partition`, empty maps for `GroupBy`/`KeyBy`, zero values for `Find`/`Count`, `true` for `Every`.
-- **Zero dependencies.** Pure stdlib.
-- **No reflection.** Pure generic functions.
-
-### Non-comparable key values
-
-`GroupBy` and `KeyBy` use the key function's return value as a map key. If the key function returns a non-comparable dynamic type (e.g., a slice stored in an `any`), Go's map implementation will panic at runtime. `each` does not recover from these panics — it is the caller's responsibility to ensure the key function returns a comparable value.
-
-## 🏎️ Performance
-
-Measured on Go 1.26 (Intel Ultra 9 275HX) on 1000-element slices. The library targets Go 1.21+; generics codegen has improved across minor releases, so these numbers are upper bounds for current Go and likely slower on older toolchains.
-
-```
-BenchmarkFind_Hit-24           773994     856.5 ns/op        0 B/op     0 allocs/op
-BenchmarkFind_Miss-24          342858    1517   ns/op        0 B/op     0 allocs/op
-BenchmarkFilter_Half-24         60860   11493   ns/op    49152 B/op     1 allocs/op
-BenchmarkGroupBy-24             14418   52569   ns/op   154275 B/op    20 allocs/op
-BenchmarkKeyBy-24               10000   61584   ns/op   131155 B/op     5 allocs/op
-BenchmarkPartition-24           20832   25655   ns/op    98305 B/op     2 allocs/op
-BenchmarkCount-24              291494    2327   ns/op        0 B/op     0 allocs/op
-BenchmarkEvery_AllTrue-24      290486    1852   ns/op        0 B/op     0 allocs/op
-BenchmarkEvery_EarlyFail-24  377931465       1.6 ns/op        0 B/op     0 allocs/op
-```
-
-`Find`, `Count`, and `Every` are zero-allocation (they only need a loop counter or local variable). `Every` short-circuits on the first false — the 1.6ns result shows that when the predicate fails on element 0, evaluation stops immediately.
-
-`Filter`, `GroupBy`, `KeyBy`, and `Partition` allocate because they must return new collections. The allocation counts are minimal: one slice for `Filter`, two for `Partition`, and map-growth allocations for the reshape operations.
-
-## 🧪 Testing
-
-```bash
-go test ./...                      # unit tests
-go test -race ./...                # race detection
-go test -bench=. -benchmem ./...   # benchmarks
-```
-
-Current coverage: 100%.
-
-## 📚 API Reference
-
-```go
-// Find returns the first element of s for which pred returns true, and true.
-// If no element matches, returns (zero, false).
-func Find[T any](s []T, pred func(T) bool) (T, bool)
-
-// Filter returns a new slice containing all elements of s for which pred
-// returns true. The input slice is not modified.
-func Filter[T any](s []T, pred func(T) bool) []T
-
-// GroupBy groups slice elements into a map keyed by keyFn's result.
-// Each key maps to a slice of matching elements in original order.
-func GroupBy[T any, K comparable](s []T, keyFn func(T) K) map[K][]T
-
-// KeyBy indexes slice elements into a map keyed by keyFn's result.
-// If multiple elements produce the same key, the later element wins.
-func KeyBy[T any, K comparable](s []T, keyFn func(T) K) map[K]T
-
-// Partition splits s into two slices: elements matching pred, and
-// elements not matching. Done in a single pass.
-func Partition[T any](s []T, pred func(T) bool) (matched, unmatched []T)
-
-// Count returns the number of elements in s for which pred returns true.
-func Count[T any](s []T, pred func(T) bool) int
-
-// Every returns true if pred returns true for every element of s.
-// Returns true for an empty slice (vacuously true). Short-circuits.
-func Every[T any](s []T, pred func(T) bool) bool
-```
-
-## 🤝 Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). Bold Minds Go libraries follow a shared set of design principles; read [PRINCIPLES.md](https://github.com/bold-minds/oss/blob/main/PRINCIPLES.md) before opening a PR.
-
-## 📄 License
+## License
 
 MIT. See [LICENSE](LICENSE).
-
-## 🔗 Related Projects
-
-- Go standard library [`slices`](https://pkg.go.dev/slices) — the mechanical foundation. `each` complements `slices`, it doesn't replace it. Use `slices.IndexFunc` for "give me the index," `slices.ContainsFunc` for "is there any match," `slices.Sort`, `slices.Reverse`, etc.
-- [`bold-minds/list`](https://github.com/bold-minds/list) — set operations on slices (Unique, Union, Intersect, Minus, Without). `each` handles per-element predicates and key-function ops; `list` handles multi-slice set semantics.
-- [`bold-minds/dig`](https://github.com/bold-minds/dig) — nested data navigation. Common pattern: dig out a slice, then filter/group it with `each`.
-- [`samber/lo`](https://github.com/samber/lo) — comprehensive Go utility library with ~200 helpers. `each` is a focused subset: only the per-element predicate and reshape operations, only what stdlib genuinely lacks.

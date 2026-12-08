@@ -1,16 +1,15 @@
-// Package each provides per-element slice operations that Go's stdlib
-// skipped.
+// Package each provides the predicate and key-function slice operations
+// Go's standard library skipped: find, filter, group.
 //
 // Find, Filter, GroupBy, KeyBy, Partition, Count, and Every all take a
 // slice and a predicate or key-function, and return a concrete result
-// without mutating the input. Every operation is nil-safe, never panics
-// on valid input, and allocates new slices or maps for its output.
+// without mutating the input. Every operation is nil-safe and never
+// panics on valid input. Filter, Partition, GroupBy and KeyBy allocate
+// new slices or maps for their output; Find, Count and Every do not
+// allocate.
 //
 // This package deliberately does NOT include Map, Reduce, Fold, or
-// FlatMap. A two-line for-loop in Go is usually clearer than a lambda,
-// and the stdlib has no slices.Map for the same reason: Go's generics
-// do not allow method-level type parameters, making idiomatic use of
-// a generic Map function awkward.
+// FlatMap: a short for-loop in Go is usually clearer at the call site.
 //
 // # Concurrency
 //
